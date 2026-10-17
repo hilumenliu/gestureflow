@@ -1,0 +1,2 @@
+The GestureFlow V2 application source is provided for the uploader's use and modification.
+The recognizer algorithm was carried over from the uploader-provided sbss.zip project.

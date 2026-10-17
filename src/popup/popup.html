@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GestureFlow · 快捷控制</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="brandicon" aria-hidden="true">⌁</div>
+      <div class="branding"><strong>GestureFlow</strong><span>鼠标手势 · V2.4.0</span></div>
+      <label class="toggle" title="全局启用/暂停手势"><input type="checkbox" id="enabled" aria-label="全局启用鼠标手势"><span class="track"></span></label>
+    </header>
+
+    <section class="statusbox" aria-live="polite">
+      <div class="statushead"><span id="dot" class="dot idle"></span><strong id="status">正在检查当前网页…</strong></div>
+      <p id="detail">当前网页是否支持、脚本是否就绪，马上就能知道。</p>
+      <div class="url" id="url" title="当前标签页">—</div>
+      <div class="last-activity" id="lastActivity" aria-live="polite" hidden><strong>最近一次操作</strong><span id="lastActivityText">—</span></div>
+    </section>
+
+    <section class="section">
+      <label for="trigger">触发方式</label>
+      <select id="trigger">
+        <option value="left">左键拖动（推荐旧版用户）</option>
+        <option value="leftShift">Shift + 左键</option>
+        <option value="right">右键拖动</option>
+      </select>
+      <p class="helper" id="guide">选择触发方式后，按住鼠标在网页拖动约 40 像素，再松开。</p>
+    </section>
+    <section class="site-toggle" id="efficiencySection">
+      <div><strong>效率增强</strong><p id="efficiencySummary">超级拖拽与右键滚轮，按需启用</p></div>
+      <button class="secondary" id="openEfficiency" type="button">配置</button>
+    </section>
+    <section class="site-toggle" id="siteToggleSection" hidden>
+      <div><strong>此网站手势</strong><p>在不影响其他网站的情况下单独暂停或恢复</p></div>
+      <button class="secondary" id="toggleSite" type="button">暂停此网站</button>
+    </section>
+    <section class="actions">
+      <button id="repair" type="button" class="primary">修复当前网页</button>
+      <button id="refresh" type="button" class="secondary">重新检测</button>
+    </section>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <footer><button id="options" type="button">打开设置中心 <span aria-hidden="true">↗</span></button><small>在 chrome:// 页面无法使用，属于浏览器限制</small></footer>
+  </main>
+  <script src="../consts.js"></script>
+  <script src="../storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

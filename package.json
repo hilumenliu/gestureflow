@@ -1,0 +1,9 @@
+{
+  "name": "gestureflow-v2",
+  "version": "2.4.0",
+  "private": true,
+  "description": "A lightweight Chrome MV3 mouse gesture extension",
+  "scripts": {
+    "test": "node test/recognizer.legacy.test.js && node --test test/storage.test.js test/background.test.js test/integrity.test.js test/content.integration.test.js test/v22.smoke.test.js test/v24.test.js"
+  }
+}

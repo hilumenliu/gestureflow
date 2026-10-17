@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "划一下 · GestureFlow",
+  "short_name": "GestureFlow",
+  "version": "2.4.0",
+  "description": "轻巧顺手的 Chrome 鼠标手势：实时预判、超级拖拽、右键滚轮、网站专属手势与本地使用统计。",
+  "minimum_chrome_version": "110",
+  "permissions": [
+    "tabs",
+    "storage",
+    "sessions",
+    "scripting",
+    "clipboardWrite"
+  ],
+  "optional_permissions": ["downloads"],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/consts.js",
+        "src/storage.js",
+        "src/recognizer.js",
+        "src/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "options_page": "src/options/options.html",
+  "action": {
+    "default_title": "GestureFlow · 快捷控制与网页诊断",
+    "default_popup": "src/popup/popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

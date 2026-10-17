@@ -1,0 +1,24 @@
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light dark}
+*{box-sizing:border-box}html,body{margin:0;width:355px;min-height:390px}
+body{font-size:13px;background:#f7f8fc;color:#1e2538}
+.panel{padding:18px}.header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.brandicon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#5d65dd;color:white;font-size:28px;font-weight:800}
+.branding{display:flex;flex:1;flex-direction:column;gap:2px}.branding strong{font-size:17px;letter-spacing:-.02em}.branding span{font-size:11px;color:#7c8499}
+.toggle{display:block;width:40px;height:24px;position:relative;cursor:pointer}.toggle input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;z-index:1}
+.track{position:absolute;inset:0;background:#adb2be;border-radius:99px;transition:background .16s}.track:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0002;transition:transform .16s}
+.toggle input:checked+.track{background:#5d65dd}.toggle input:checked+.track:after{transform:translateX(16px)}
+.toggle input:focus-visible+.track,button:focus-visible,select:focus-visible{outline:3px solid #8892ef;outline-offset:2px}
+.statusbox{background:#fff;border:1px solid #e4e7f0;border-radius:14px;padding:15px;box-shadow:0 4px 20px #233d6510}.statushead{display:flex;align-items:center;gap:8px}.statushead strong{font-size:14px}.dot{width:9px;height:9px;border-radius:50%;flex:none}.idle{background:#a7adc0}.ok{background:#34a37c}.warn{background:#e1a145}.bad{background:#d36a6a}
+.statusbox p{font-size:12px;line-height:1.7;color:#687289;margin:8px 0 10px}.url{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#8a90a1;font-size:11px;border-top:1px solid #eef0f5;padding-top:10px}
+.section{display:flex;flex-direction:column;gap:8px;margin-top:19px}.section label{font-weight:750}.section select{background:#fff;border:1px solid #dfe3ed;border-radius:10px;padding:10px 11px;color:inherit;font-size:12px;width:100%}.helper{font-size:11px;color:#7a8294;line-height:1.7;margin:0}.actions{display:flex;gap:9px;margin-top:17px}
+button{cursor:pointer;font:inherit}.actions button{border-radius:10px;padding:10px 9px;flex:1;font-size:12px;font-weight:700}.primary{background:#5963df;color:white;border:1px solid #5963df}.secondary{color:#47517a;border:1px solid #dce1ed;background:#fff}.actions button:disabled{opacity:.55;cursor:not-allowed}.feedback{min-height:17px;margin:10px 0 0;font-size:11px;line-height:1.5;color:#6d7291}footer{border-top:1px solid #e3e6ee;margin-top:13px;padding-top:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}footer button{border:0;background:transparent;color:#505bd5;font-weight:750;font-size:12px;padding:3px 0;white-space:nowrap}footer small{color:#9399a8;font-size:9px;text-align:right;line-height:1.5}
+@media(prefers-color-scheme:dark){body{background:#181d2a;color:#f3f4fb}.branding span,.section .helper{color:#a7aec1}.statusbox{background:#252c3d;border-color:#3b4358;box-shadow:none}.statusbox p{color:#b1bad1}.url{color:#a6b0c4;border-color:#3c4457}.section select,.secondary{background:#272f41;border-color:#475069;color:#f3f4fb}.feedback{color:#bac5e1}footer{border-color:#383f51}footer small{color:#9fa9c0}}
+
+/* V2.2 per-site controls and live diagnostics */
+.last-activity{display:grid;gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid #eef0f5;font-size:11px;color:#687289;line-height:1.5}
+.last-activity strong{font-size:11px;color:inherit}
+.site-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;padding:12px 0;border-block:1px solid #e3e6ee}
+.site-toggle strong{font-size:12px}.site-toggle p{font-size:10px;color:#7a8294;line-height:1.5;margin:4px 0 0}
+.site-toggle button{flex:0 0 auto;border-radius:9px;padding:9px 11px;font-weight:650;font-size:11px;white-space:nowrap}
+.site-toggle button:disabled{opacity:.6}
+@media(prefers-color-scheme:dark){.site-toggle{border-color:#383f51}.last-activity{border-color:#3c4457;color:#b1bad1}.site-toggle p{color:#a7aec1}}

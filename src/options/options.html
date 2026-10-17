@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GestureFlow · 鼠标手势</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="设置导航">
+    <div class="brand">
+      <div class="brand-logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 8c3-3 8-3 11 0s3 8 0 11c-3 3-8 3-11 0s-3-8 0-11Z" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><path d="m16 16 10 10m-1-7 1 7-7-1" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><strong>GestureFlow</strong><span>划一下，就搞定</span></div>
+    </div>
+    <div class="sidebar-caption">工作空间</div>
+    <nav class="side-nav" aria-label="功能页面">
+      <button class="nav-item active" type="button" data-view="overview" aria-current="page"><span class="nav-icon">◫</span> 概览</button>
+      <button class="nav-item" type="button" data-view="practice"><span class="nav-icon">◎</span> 手势训练 <span class="nav-badge">NEW</span></button>
+      <button class="nav-item" type="button" data-view="gestures"><span class="nav-icon">⌁</span> 手势管理 <span class="nav-badge" id="navCount">11</span></button>
+      <button class="nav-item" type="button" data-view="efficiency"><span class="nav-icon">↗</span> 效率工具 <span class="nav-badge">V2.3</span></button>
+      <button class="nav-item" type="button" data-view="preferences"><span class="nav-icon">☷</span> 外观与行为</button>
+      <button class="nav-item" type="button" data-view="sites"><span class="nav-icon">⊘</span> 网站规则</button>
+      <button class="nav-item" type="button" data-view="insights"><span class="nav-icon">◷</span> 使用洞察 <span class="nav-badge">NEW</span></button>
+      <button class="nav-item" type="button" data-view="data"><span class="nav-icon">▤</span> 数据与诊断</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="side-note"><span class="pulse-dot"></span> 轻量 · 本地运行<br><small>不收集浏览记录，也不发送遥测</small></div>
+      <div class="version">GESTUREFLOW <span>V2.4.0</span></div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb">偏好设置 <span>/</span> <strong id="breadcrumbTitle">概览</strong></div>
+      <div class="top-actions">
+        <span id="saveStatus" class="save-status" role="status" aria-live="polite">正在加载设置…</span>
+        <button id="topSettings" class="icon-button" type="button" aria-label="打开外观设置" title="外观设置">◐</button>
+      </div>
+    </header>
+    <main class="main">
+      <section class="view" data-page="overview" id="view-overview">
+        <div class="page-kicker">WELCOME TO GESTUREFLOW <span class="sparkle">✦</span></div>
+        <div class="overview-hero">
+          <div class="hero-copy">
+            <span class="hero-chip"><span class="pulse-dot"></span> 你的浏览器，现在更顺手</span>
+            <h1>少一点点击，<br><em>多一点流畅。</em></h1>
+            <p>用一段简单的鼠标轨迹，替代繁琐的浏览器操作。安静、快速、刚刚好。</p>
+            <button class="primary-button" type="button" data-goto="gestures">管理我的手势 <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="orb orb-one"></div><div class="orb orb-two"></div>
+            <svg viewBox="0 0 250 205" width="250" height="205" fill="none"><path d="M63 57V133Q63 153 83 153H187" stroke="#a9b2ff" stroke-width="15" stroke-linecap="round" opacity=".15"/><path d="M63 57V133Q63 153 83 153H187" stroke="#f5f7ff" stroke-width="4.5" stroke-linecap="round"/><path d="m172 139 15 14-15 14" stroke="#f5f7ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="57" r="7" fill="#f5f7ff"/></svg>
+            <div class="hero-label">↓ <span>→</span> 关闭标签页</div>
+          </div>
+        </div>
+        <div class="quick-head"><h2>快速概览</h2><span>你最常用的设置，一目了然</span></div>
+        <div class="stats">
+          <article class="stat-card"><span class="stat-symbol violet">⌁</span><span class="stat-label">已配置手势</span><strong id="countStat">11 <small>个</small></strong><span class="stat-hint">方向、组合与圆圈</span></article>
+          <article class="stat-card"><span class="stat-symbol sky">◫</span><span class="stat-label">触发方式</span><strong id="triggerStat">鼠标左键</strong><span class="stat-hint" id="triggerHint">跟随当前触发方式</span></article>
+          <article class="stat-card"><span class="stat-symbol mint">⊘</span><span class="stat-label">排除的网站</span><strong id="sitesStat">0 <small>个</small></strong><span class="stat-hint">这些网站不会执行手势</span></article>
+        </div>
+        <div class="overview-grid">
+          <article class="card enable-card">
+            <div class="card-title-row"><div><h3>全局开关</h3><p>随时暂停，不会删除任何手势</p></div><label class="switch"><input type="checkbox" id="quickEnabled" aria-label="启用鼠标手势"><span class="switch-track"></span></label></div>
+            <div class="state-strip"><span id="enabledDot" class="pulse-dot"></span><strong id="enabledLabel">手势已启用</strong><span id="enabledSubtitle">可以在普通网页使用手势</span></div>
+            <div class="inline-actions"><button type="button" class="text-link" data-goto="preferences">调整触发方式 <span>→</span></button><button type="button" class="text-link" data-goto="efficiency">超级拖拽与滚轮 <span>↗</span></button></div>
+          </article>
+          <article class="card practice-card">
+            <div class="card-title-row"><div><h3>手势试画台</h3><p>直接画一画，看看能识别成什么</p></div><span class="soft-tag">只测试 · 不执行</span></div>
+            <div class="pad-trigger-info" id="practiceTriggerBadge">跟随全局</div><div class="pad-shell practice-pad" id="practicePad" aria-label="手势试画区域"><canvas id="practiceCanvas"></canvas><div class="pad-empty" id="practiceEmpty"><span class="draw-icon">⌁</span><span class="pad-instruction">按住当前设置的鼠标键画手势</span></div></div>
+            <div class="result-line"><div><span>识别结果</span><strong id="practiceResult">等待绘制</strong></div><button class="small-button" type="button" id="clearPractice">清空画板</button></div>
+          </article>
+        </div>
+      </section>
+      <section class="view" data-page="practice" hidden>
+        <div class="section-heading"><div><span class="page-kicker">PRACTICE STUDIO</span><h1>手势训练室</h1><p>自由练习，不执行浏览器动作。用和网页完全相同的识别算法，建立肌肉记忆。</p></div></div>
+        <div class="training-grid">
+          <article class="card training-card">
+            <div class="training-toolbar"><div><h3>练习画板</h3><p>松开鼠标查看识别结果；触发按键与网页一致</p><div class="pad-trigger-info" id="trainingTriggerBadge">跟随全局</div></div><label for="trainingTarget">练习目标</label><select id="trainingTarget" class="control-select" aria-label="选择练习的目标手势"><option value="">自由练习</option></select></div>
+            <div id="trainingPad" class="pad-shell training-pad" aria-label="训练手势绘图区域"><canvas id="trainingCanvas"></canvas><div class="pad-empty" id="trainingEmpty"><span class="draw-icon">⌁</span><span class="pad-instruction">按住当前设置的鼠标键画手势</span></div></div>
+            <div class="training-result" aria-live="polite"><div><span>识别预判</span><strong id="trainingResult">等待绘制</strong><small id="trainingAdvice">可以先选择一个练习目标，也可以自由画。</small></div><button type="button" class="small-button" id="trainingClear">重新练习</button></div>
+          </article>
+          <article class="card training-side"><div class="training-meta"><span>本次练习</span><strong id="trainingCount">0 <small>次</small></strong></div><div class="training-meta"><span>目标匹配</span><strong id="trainingSuccess">0 <small>次</small></strong></div><div class="training-note"><strong>训练小提示</strong><p>手势需要画到足够长度才会被识别。出现组合方向时，可以在拐角处稍稍停顿。未识别或未绑定时，松开鼠标不会执行任何动作。</p></div><h3>最近练习</h3><div id="trainingHistory" class="training-history"><span>还没有练习记录</span></div></article>
+        </div>
+      </section>
+      <section class="view" data-page="gestures" hidden>
+        <div class="section-heading"><div><span class="page-kicker">GESTURE LIBRARY</span><h1>我的手势</h1><p>一个动作，一笔完成。可以自由录制、修改和删除。</p></div><button id="addGesture" class="primary-button" type="button"><span aria-hidden="true">＋</span> 新建手势</button></div>
+        <div class="card list-card"><div class="list-toolbar"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="gestureSearch" type="search" placeholder="搜索手势或动作，例如：关闭、向左" aria-label="搜索手势"></div><div class="filter-chips" role="group" aria-label="手势分类"><button class="chip selected" type="button" data-filter="all" aria-pressed="true">全部</button><button class="chip" type="button" data-filter="single" aria-pressed="false">单方向</button><button class="chip" type="button" data-filter="multi" aria-pressed="false">组合</button><button class="chip" type="button" data-filter="circle" aria-pressed="false">圆圈</button></div></div>
+          <div class="gesture-head"><span>手势</span><span>触发动作</span><span>操作</span></div>
+          <div id="gestureRows" class="gesture-rows"></div><div id="gestureConflict" class="profile-conflict" role="status"></div>
+          <div id="gestureEmpty" class="empty-state" hidden><span>⌁</span><strong>没有匹配的手势</strong><p>可以换个关键词，或者直接新增一个。</p><button class="small-button" id="emptyAdd" type="button">新增手势</button></div>
+        </div>
+        <div class="section-footer-note">图形里的空心圆是起点、实心箭头是终点，按照箭头方向移动即可。组合手势从起点依次转弯，不是同时按多个方向。点击“重画”可修改原手势。提示：录制两段手势时，在拐角处稍微停顿一下，识别更稳定。单向 ↘ 与组合 ↓ → 是不同的手势。</div>
+      </section>
+      <section class="view" data-page="efficiency" hidden>
+        <div class="section-heading"><div><span class="page-kicker">POWER TOOLS · V2.3</span><h1>效率工具</h1><p>不增加操作负担，只让高频操作更顺手。所有增强功能默认关闭，由你决定何时启用。</p></div></div>
+        <div class="settings-stack">
+          <article class="card settings-card">
+            <div class="card-title-row"><div><h3>超级拖拽</h3><p>选中文字、链接或图片，按住左键拖动并在网页空白处松开，即可执行绑定的操作。</p></div><label class="switch"><input type="checkbox" id="superDragEnabled" aria-label="启用超级拖拽"><span class="switch-track"></span></label></div>
+            <div class="rule-banner efficiency-banner"><span class="rule-icon">↗</span><div><strong>不会抢走正常的文字选择</strong><p>文字采用选区精准识别，不再依赖浏览器原生拖拽；链接和图片仍使用原生拖放。文字拖拽的触发距离略短，操作更跟手。输入框、富文本编辑器和画布仍受保护。</p></div></div>
+            <div class="setting-line"><div><label for="searchEngine">文字搜索引擎</label><p>拖动选中文字触发搜索时，在后台新标签页打开搜索结果</p></div><select class="control-select" id="searchEngine"><option value="google">Google</option><option value="bing">Bing</option><option value="duckduckgo">DuckDuckGo</option><option value="baidu">百度</option></select></div>
+            <div class="setting-line stacked"><div class="setting-top"><div><label for="dragThreshold">拖拽触发距离</label><p>超过此距离才尝试识别方向，数值越大越不容易误触</p></div><strong id="dragThresholdValue" class="range-value">36 px</strong></div><input type="range" min="18" max="120" step="2" id="dragThreshold"></div>
+            <div class="setting-line"><div><strong>下载图片权限</strong><p>仅当你使用「保存原图」时需要。其他拖拽功能不需要下载权限。</p></div><button class="small-button" type="button" id="grantDownload">检查 / 授权</button></div>
+            <div id="downloadPermissionState" class="efficiency-permission" role="status" aria-live="polite">图片保存权限未检测。</div>
+            <div class="quick-head drag-map-head"><h3>自定义拖拽动作</h3><span>↓ ↑ ← → 每个方向均可独立绑定</span></div>
+            <div id="dragMappings" class="drag-mapping-groups" aria-label="超级拖拽方向与动作设置"></div>
+          </article>
+          <article class="card settings-card">
+            <div class="card-title-row"><div><h3>右键 + 滚轮切换标签页</h3><p>按住右键滚动：向上切换左侧标签页，向下切换右侧标签页。</p></div><label class="switch"><input type="checkbox" id="wheelTabsEnabled" aria-label="启用右键滚轮切换标签页"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="wheelReverse">反转滚轮方向</label><p>滚轮向上切换右侧标签页，向下切换左侧标签页</p></div><label class="switch"><input id="wheelReverse" type="checkbox"><span class="switch-track"></span></label></div>
+            <p id="wheelModeHelp" class="efficiency-note" role="status">仅在「右键拖动」模式下生效，不影响左键或 Shift + 左键模式；该限制用于保护原生右键菜单。</p>
+          </article>
+          <article class="card settings-card"><h3>行为说明</h3><div class="efficiency-tips"><p><strong>拖动文字：</strong>先用正常方式选中文字，再按住左键拖动选区。</p><p><strong>拖动链接和图片：</strong>按住左键拖动到同一网页的空白区域后松开；放进编辑器、输入框时不会抢走原本的拖放。</p><p><strong>右键滚轮：</strong>先切换「手势触发方式」为右键，再启用滚轮功能。受保护网页、被排除的网站均不执行。</p><p><strong>安全：</strong>仅打开 HTTP/HTTPS 链接；保存图片会请求 Chrome 的下载权限。不记录拖拽文字，也不向第三方发送使用统计。</p></div></article>
+        </div>
+      </section>
+      <section class="view" data-page="preferences" hidden>
+        <div class="section-heading"><div><span class="page-kicker">YOUR PREFERENCES</span><h1>外观与行为</h1><p>让手势的触发方式、轨迹和反馈，都符合你的习惯。</p></div></div>
+        <div class="settings-stack">
+          <article class="card settings-card"><h3>触发与体验</h3><p class="card-intro">默认延续 V2.2.2 的左键模式。右键模式支持滚轮增强；超级拖拽则独立开关。</p>
+            <div class="setting-line"><div><label for="triggerMode">手势触发方式</label><p id="triggerHelp">按住左键拖动约 40px 后松开，即可触发手势</p></div><select id="triggerMode" class="control-select"><option value="left">鼠标左键（默认）</option><option value="leftShift">Shift + 左键</option><option value="right">鼠标右键</option></select></div>
+            <div class="setting-line"><div><label for="skipInteractive">跳过可交互区域</label><p>保护输入框、按钮、视频、画布和可拖拽控件；普通链接及图片仍可触发手势</p></div><label class="switch"><input id="skipInteractive" type="checkbox"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="confirmDestructive">重要操作二次确认</label><p>“关闭其他标签页”需要在 2 秒内重复画一次</p></div><label class="switch"><input id="confirmDestructive" type="checkbox"><span class="switch-track"></span></label></div>
+          </article>
+          <article class="card settings-card"><h3>主题外观</h3><p class="card-intro">跟随系统最省心，也可以固定成你喜欢的风格。</p>
+            <div class="theme-picker" role="radiogroup" aria-label="外观主题"><label class="theme-choice"><input type="radio" name="theme" value="auto"><span class="theme-visual auto-preview"><i></i><i></i></span><strong>跟随系统</strong><small>自动切换</small></label><label class="theme-choice"><input type="radio" name="theme" value="light"><span class="theme-visual light-preview"><i></i><i></i></span><strong>浅色</strong><small>明亮轻盈</small></label><label class="theme-choice"><input type="radio" name="theme" value="dark"><span class="theme-visual dark-preview"><i></i><i></i></span><strong>深色</strong><small>低调专注</small></label></div>
+          </article>
+          <article class="card settings-card"><h3>轨迹与提示</h3>
+            <div class="setting-line"><div><label for="showTrail">显示手势轨迹</label><p>按住拖动时，展示实时的流畅路径</p></div><label class="switch"><input id="showTrail" type="checkbox"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="showTip">显示动作提示</label><p>拖动时在鼠标旁显示方向与对应动作</p></div><label class="switch"><input id="showTip" type="checkbox"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="livePrediction">实时动作预判</label><p>绘制途中显示当前方向、匹配动作以及是否可执行；适合刚开始熟悉手势时使用</p></div><label class="switch"><input id="livePrediction" type="checkbox"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="showFeedback">显示执行结果</label><p>成功、失败或未绑定时显示简短反馈</p></div><label class="switch"><input id="showFeedback" type="checkbox"><span class="switch-track"></span></label></div>
+            <div class="setting-line"><div><label for="trailColor">轨迹颜色</label><p>挑一个你最容易辨认的颜色</p></div><input id="trailColor" type="color" aria-label="轨迹颜色"></div>
+            <div class="setting-line stacked"><div class="setting-top"><div><label for="trailWidth">轨迹粗细</label><p>粗一点更醒目，细一点更轻盈</p></div><strong id="trailWidthValue" class="range-value">4 px</strong></div><input id="trailWidth" type="range" min="1" max="10" step="1"></div>
+            <div class="setting-line stacked"><div class="setting-top"><div><label for="minSegment">手势幅度</label><p>数字越小越灵敏，也越容易发生误触</p></div><strong id="minSegmentValue" class="range-value">50 px</strong></div><input id="minSegment" type="range" min="15" max="120" step="5"></div>
+            <div class="setting-line stacked"><div class="setting-top"><div><label for="minDistance">起手判定距离</label><p>鼠标移动到这个距离后，才开始画轨迹</p></div><strong id="minDistanceValue" class="range-value">12 px</strong></div><input id="minDistance" type="range" min="5" max="40" step="1"></div>
+          </article>
+        </div>
+      </section>
+      <section class="view" data-page="sites" hidden>
+        <div class="section-heading"><div><span class="page-kicker">SITE EXCEPTIONS</span><h1>网站规则</h1><p>让手势只出现在合适的地方。在线设计、绘图等网站尤其适合排除。</p></div></div>
+        <article class="card site-card"><div class="rule-banner"><span class="rule-icon">⊘</span><div><strong>排除这些网站</strong><p>域名及其所有子域名都不会启动鼠标手势。输入 example.com 或完整网址即可。</p></div></div><form id="siteForm" class="site-form"><label class="sr-only" for="siteInput">网站域名或网址</label><input id="siteInput" type="text" placeholder="例如：figma.com" autocomplete="off" spellcheck="false" required><button class="primary-button" type="submit">添加规则</button></form><div id="siteError" class="field-error" role="alert" hidden></div><div class="rule-list-title"><h3>已排除的网站</h3><span id="siteCountLabel">0 个</span></div><div id="siteList" class="site-list"></div><div id="siteEmpty" class="empty-state compact"><span>◈</span><strong>还没有网站规则</strong><p>目前所有普通网页都可以使用鼠标手势。</p></div></article>
+
+        <article class="card site-card profile-card">
+          <div class="rule-banner"><span class="rule-icon">◎</span><div><strong>网站专属手势</strong><p>在指定网站单独覆盖某些手势。未设定的方向继续继承全局；优先使用最具体匹配的域名。被「排除」的网站仍然完全停用。</p></div></div>
+          <form id="profileForm" class="site-form"><label class="sr-only" for="profileDomain">网站域名</label><input id="profileDomain" placeholder="例如 docs.example.com" type="text" autocomplete="off" spellcheck="false" required><button type="submit" class="primary-button">新建网站配置</button></form>
+          <div id="profileError" class="field-error" role="alert" hidden></div>
+          <div class="site-profile-toolbar"><label for="profileSelect">当前编辑的网站</label><select id="profileSelect" class="control-select"><option value="">选择一个网站</option></select><button type="button" class="small-button" id="removeProfile" disabled>删除该网站配置</button></div>
+          <div id="profileEditor" hidden><form id="profileAddForm" class="site-form"><label class="sr-only" for="profileAddKey">手势方向代码</label><input id="profileAddKey" placeholder="添加方向，如 L、D>R、CW" autocomplete="off" spellcheck="false" required><button class="small-button" type="submit">添加 / 编辑方向</button></form><p class="site-profile-hint">每行都能独立设置：继承全局、禁止该手势，或指定网站专属动作。</p><div id="profileRows" class="profile-rows"></div><div id="profileConflict" class="profile-conflict" role="status"></div></div>
+          <div id="profileEmpty" class="empty-state compact"><span>◇</span><strong>还没有网站专属手势</strong><p>创建一个网站配置，再为它选择需要覆盖的手势。</p></div>
+        </article>
+      </section>
+      <section class="view" data-page="insights" hidden>
+        <div class="section-heading"><div><span class="page-kicker">YOUR GESTURE INSIGHTS</span><h1>使用洞察</h1><p>找出真正顺手的手势。统计默认关闭，仅存储本机汇总次数，不记录网站、访问内容或搜索文字。</p></div></div>
+        <article class="card settings-card">
+          <div class="card-title-row"><div><h3>本地使用统计</h3><p>只有打开开关后才开始计数。不会上传统计数据，也不会包含在配置备份中。</p></div><label class="switch"><input type="checkbox" id="usageEnabled" aria-label="启用本地使用统计"><span class="switch-track"></span></label></div>
+          <div id="usageStatus" class="efficiency-note" role="status">尚未启用统计。</div>
+        </article>
+        <div class="insight-stats" aria-label="使用情况总览">
+          <article class="stat-card"><span class="stat-label">执行手势</span><strong id="usageGestureTotal">0</strong><span class="stat-hint">次成功操作</span></article>
+          <article class="stat-card"><span class="stat-label">超级拖拽</span><strong id="usageDragTotal">0</strong><span class="stat-hint">次成功操作</span></article>
+          <article class="stat-card"><span class="stat-label">右键滚轮</span><strong id="usageWheelTotal">0</strong><span class="stat-hint">次成功切换</span></article>
+        </div>
+        <div class="insight-columns">
+          <article class="card settings-card"><h3>常用手势</h3><p class="card-intro">按实际成功执行次数排序，仅展示前 8 项。</p><div id="usageTop" class="insight-list" aria-live="polite"></div></article>
+          <article class="card settings-card"><h3>可以精简的手势</h3><p class="card-intro">经过一段时间使用后，帮助你检查长期没有使用的绑定；不是自动删除。</p><div id="usageUnused" class="insight-list"></div></article>
+        </div>
+        <article class="card settings-card"><h3>最近 14 天</h3><p class="card-intro">只记录每天的成功操作次数，不关联任何网站。</p><div id="usageDays" class="insight-days" aria-label="最近十四天统计"></div></article>
+        <article class="card settings-card"><h3>数据控制</h3><p class="card-intro">关闭统计会停止新记录；清空会永久删除本机保存的次数，不影响手势配置。</p><button class="danger-button" type="button" id="usageClear">清空本地统计</button></article>
+      </section>
+      <section class="view" data-page="data" hidden>
+        <div class="section-heading"><div><span class="page-kicker">DATA & SUPPORT</span><h1>数据与诊断</h1><p>手势留在你的浏览器里。需要换设备，也可以自己带走。</p></div></div>
+        <div class="settings-stack">
+          <article class="card settings-card"><h3>配置备份</h3><p class="card-intro">导出为 JSON 文件，或导入从旧版鼠标手势导出的配置。</p><div class="action-line"><div class="outline-icon">⇩</div><div><strong>导出配置</strong><p>包含手势映射、偏好设置和排除网站</p></div><button class="small-button" type="button" id="exportConfig">导出 JSON</button></div><div class="action-line"><div class="outline-icon">⇧</div><div><strong>导入配置</strong><p>支持 V1 旧版配置，新配置将替换当前设置</p></div><button class="small-button" type="button" id="importConfig">选择文件</button><input id="importFile" type="file" accept=".json,application/json" hidden></div></article>
+          <article class="card settings-card"><h3>运行状态</h3><p class="card-intro">检测后台服务、网页脚本版本、最后一次操作和存储状态。旧脚本必须刷新网页才能升级；“修复注入”只能补上未注入的网页。受保护的 Chrome 页面不能执行手势。</p><div class="diagnostic-actions"><button class="small-button" type="button" id="runDiagnostics">运行诊断</button><button class="small-button" type="button" id="reinjectAll">修复旧标签页注入</button></div><div id="diagResults" class="diag-results" role="status" aria-live="polite">还没有运行诊断。</div></article>
+          <article class="card settings-card caution-card"><h3>恢复默认</h3><p class="card-intro">将手势和偏好设置恢复出厂值，包括排除网站规则。建议先导出备份。</p><button class="danger-button" type="button" id="resetConfig">恢复所有默认设置</button></article>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">GESTUREFLOW · 快捷操作可以优雅一点 <span>Made for a calmer browser ✦</span></footer>
+  </div>
+</div>
+<dialog id="recDialog" class="rec-dialog" aria-labelledby="recTitle" aria-describedby="recHelp">
+  <div class="dialog-top"><span class="dialog-kicker">CREATE A GESTURE</span><button id="closeRecorder" type="button" class="icon-button" aria-label="关闭录制窗口">×</button></div>
+  <h2 id="recTitle">画出你的新手势</h2><p id="recHelp">按住鼠标画出路径，松开即可识别。绘制时不执行任何浏览器操作。</p>
+  <div class="pad-trigger-info" id="recordTriggerBadge">跟随全局</div><div id="recordPad" class="pad-shell record-pad" aria-label="录制手势的绘图区域"><canvas id="recordCanvas"></canvas><div id="recordEmpty" class="pad-empty"><span class="draw-icon">⌁</span><span class="pad-instruction">按住当前设置的鼠标键画手势</span></div></div>
+  <div class="record-result"><div><span>识别结果</span><strong id="recordResult">尚未识别</strong></div><button class="small-button" id="retryRecorder" type="button">重画</button></div>
+  <div id="recordWarn" class="notice" hidden></div>
+  <label class="record-label" for="recordAction">执行动作</label><select id="recordAction" class="control-select full"></select>
+  <div class="dialog-bottom"><button id="cancelRecorder" type="button" class="small-button">取消</button><button id="saveRecorder" type="button" class="primary-button" disabled>保存手势</button></div>
+</dialog>
+<dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">确认操作</h2><p id="confirmText">此操作不可撤销。</p><div class="dialog-bottom"><button type="button" id="cancelConfirm" class="small-button">取消</button><button type="button" id="acceptConfirm" class="danger-button">确认继续</button></div></dialog>
+<div id="snackbar" class="snackbar" role="status" aria-live="polite" hidden><span id="snackText"></span><button id="snackUndo" type="button" hidden>撤销</button><button id="snackClose" type="button" aria-label="关闭提示">×</button></div>
+<script src="../consts.js"></script><script src="../storage.js"></script><script src="../usage.js"></script><script src="../recognizer.js"></script><script src="options.js"></script>
+</body>
+</html>
