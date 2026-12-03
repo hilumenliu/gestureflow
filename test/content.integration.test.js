@@ -2,8 +2,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 
-function harness({triggerMode='left',target='DIV',excluded=false,tip=false,superDrag=false,wheel=false,selectedText=''}={}) {
-  const events=new Map(),sent=[],rafQueue=[],handlers={},configured={settings:{enabled:true,triggerMode,showTrail:false,showTip:tip,showFeedback:false,livePrediction:true,skipInteractive:true},excludedSites:excluded?['example.test']:[],superDrag:{enabled:superDrag},wheelTabs:{enabled:wheel}};
+function harness({triggerMode='left',target='DIV',excluded=false,tip=false,feedback=false,superDrag=false,wheel=false,selectedText=''}={}) {
+  const events=new Map(),sent=[],rafQueue=[],handlers={},configured={settings:{enabled:true,triggerMode,showTrail:false,showTip:tip,showFeedback:feedback,livePrediction:true,skipInteractive:true},excludedSites:excluded?['example.test']:[],superDrag:{enabled:superDrag},wheelTabs:{enabled:wheel}};
   const ctx2d={setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
   class ElementFake {
     constructor(tag='DIV') {this.tagName=tag;this.style={setProperty(){},getPropertyValue(){return ''},getPropertyPriority(){return ''}};this.dataset={};this.children=[];this.isContentEditable=false;this.hidden=false;}
@@ -376,4 +376,32 @@ test('V2.3 wheel remains native when disabled or trigger mode is left',async()=>
     h.fire('mouseup',400,180,2);
     assert.equal(h.sent.length,0);
   }
+});
+test('short unrecognized stroke and unbound gesture stay silent without jarring error toasts',async()=>{
+  const h=harness({triggerMode:'right',tip:true,feedback:true});await new Promise(r=>setImmediate(r));
+  // Short 18px stroke -> armed (< minSegment), must not show error toast
+  h.fire('mousedown',400,180,2);
+  h.fire('mousemove',418,180,2,{});
+  h.fire('mouseup',418,180,2);
+  const overlay=h.document.documentElement.children.find(x=>x.id==='gestureflow-overlay');
+  const toast=overlay.shadow.children.find(x=>x.className==='toast');
+  assert.equal(toast.hidden,true);
+  assert.equal(overlay.style.pointerEvents,'none');
+  // Unbound gesture 'U' -> recorded in activity, no error toast
+  h.fire('mousedown',400,300,2);
+  for(let y=280;y>=180;y-=20)h.fire('mousemove',400,y,2);
+  h.fire('mouseup',400,180,2);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(h.sent.length,0);
+  assert.equal(h.ping().lastActivity.kind,'unbound');
+  assert.equal(toast.hidden,true);
+});
+test('armed overlay shields iframes during draw and restores pointerEvents none on release',async()=>{
+  const h=harness({triggerMode:'right'});await new Promise(r=>setImmediate(r));
+  h.fire('mousedown',400,180,2);
+  h.fire('mousemove',360,180,2);
+  const overlay=h.document.documentElement.children.find(x=>x.id==='gestureflow-overlay');
+  assert.equal(overlay.style.pointerEvents,'auto');
+  h.fire('mouseup',260,180,2);
+  assert.equal(overlay.style.pointerEvents,'none');
 });

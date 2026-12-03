@@ -76,3 +76,12 @@ test('V2.0.2 config upgrades to V2.2 with live prediction without losing binding
 test('invalid livePrediction field rejected on import',()=>{
   assert.throws(()=>MG.normalizeConfig({settings:{livePrediction:'yes'},gestures:{}},true));
 });
+test('strict rejects non-numeric settings and non-strict uses real defaults',()=>{
+  assert.throws(()=>MG.normalizeConfig({settings:{minSegment:'bad'},gestures:{}},true));
+  assert.throws(()=>MG.normalizeConfig({settings:{trailWidth:null},gestures:{}},true));
+  assert.throws(()=>MG.normalizeConfig({settings:{},gestures:{},superDrag:{threshold:'fast'}},true));
+  const clean=plain(MG.normalizeConfig({settings:{minSegment:null,minDistance:''},gestures:{}}));
+  assert.equal(clean.settings.minSegment,MG.DEFAULT_SETTINGS.minSegment);
+  assert.equal(clean.settings.minDistance,MG.DEFAULT_SETTINGS.minDistance);
+  assert.equal(MG.profileForHost({siteProfiles:{'example.com':{gestures:{L:'newTab'}}}},'Docs.Example.COM'),'example.com');
+});

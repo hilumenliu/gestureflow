@@ -20,11 +20,15 @@
   // Detect that timing from the event itself rather than guessing the OS.
   const RIGHT_MENU_DOUBLE_CLICK_MS=560;
   const RIGHT_MENU_DOUBLE_CLICK_RADIUS=28;
+  const LOCAL_PAGE_ACTIONS=new Set(['scrollUp','scrollDown','scrollTop','scrollBottom','copyUrl','stopLoading']);
+  const SILENT_SUCCESS_ACTIONS=new Set(['openOptions','closeTab','closeOtherTabs','back','forward','reload','hardReload','scrollUp','scrollDown','scrollTop','scrollBottom']);
   let earlyRightMenu=false, previousSuppressedClick=null, passThroughRightClick=false;
-  let suppressMenuPoint=null;
+  let suppressMenuPoint=null, activePointerId=null;
   let host=null,shadow=null,canvas=null,tip=null,toast=null,dragHint=null;
   let dragCandidate=null, textDragCandidate=null, wheelConsumed=false, wheelAccum=0,lastWheelAt=0;
   let raf=0,toastTimer=0, savedStyle=null, lastTipKey='', paintPoint=null;
+  let tipSize={w:0,h:0}, dragHintText='', dragHintSize={w:0,h:0};
+  let drawnPoints=0, drawnDpr=0, drawnColor='', drawnWidth=0;
   let lastActivity={kind:'idle',detail:'尚未执行手势',at:Date.now()};
   function activity(kind,detail) { lastActivity={kind,detail,at:Date.now()}; }
   // No continuous telemetry or browsing-history storage. Status exists only in this tab.
@@ -65,8 +69,8 @@
     style.textContent=`
       :host{all:initial;pointer-events:none}
       canvas{position:fixed;inset:0;pointer-events:none}
-      .tip{position:fixed;max-width:min(260px,80vw);min-width:100px;box-sizing:border-box;padding:9px 13px;
-        border-radius:12px;font:600 15px/1.3 system-ui,sans-serif;pointer-events:none;
+      .tip{position:fixed;left:0;top:0;max-width:min(260px,80vw);min-width:100px;box-sizing:border-box;padding:9px 13px;
+        border-radius:12px;font:600 15px/1.3 system-ui,sans-serif;pointer-events:none;will-change:transform;
         background:#fff;color:#202638;border:1px solid #e6e9f0;box-shadow:0 8px 30px #17245a33;white-space:nowrap}
       .tip small{display:block;font:500 11px/1.5 system-ui,sans-serif;color:#69748a;margin-top:2px}
       .tip[data-state="ready"]{border-color:#a9b7ff}
@@ -75,7 +79,7 @@
       .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);
         padding:10px 15px;border-radius:11px;font:500 13px/1.5 system-ui,sans-serif;
         background:#252e42;color:white;box-shadow:0 8px 26px #0003;max-width:calc(100vw - 40px);text-align:center}
-      .drag-hint{position:fixed;pointer-events:none;max-width:260px;padding:10px 14px;
+      .drag-hint{position:fixed;left:0;top:0;pointer-events:none;max-width:260px;padding:10px 14px;will-change:transform;
         background:#262e49;color:#fff;border-radius:11px;box-shadow:0 9px 24px #0003;
         font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap}
       [hidden]{display:none!important}
@@ -95,10 +99,11 @@
     if (!canvas) return;
     const dpr=window.devicePixelRatio||1;
     const w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
-    if (canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h;}
+    if (canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h;drawnPoints=0;}
     canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
   }
   function clearTrail() {
+    drawnPoints=0;
     if (!canvas) return;
     const ctx=canvas.getContext('2d');
     ctx.setTransform(1,0,0,1,0,0);
@@ -114,20 +119,28 @@
       if(!tracking || !recognizer)return;
       const pts=recognizer.points;
       if(cfg.settings.showTrail && canvas) {
-        fitCanvas();
+        if(!canvas.width)fitCanvas();
         const ctx=canvas.getContext('2d');
         const dpr=window.devicePixelRatio||1;
-        ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
-        if(pts.length>1) {
+        const needReset=drawnPoints===0 || drawnDpr!==dpr || drawnColor!==cfg.settings.trailColor || drawnWidth!==cfg.settings.trailWidth || pts.length<drawnPoints;
+        if(needReset) {
+          ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+          drawnPoints=0;
+        }
+        if(pts.length>1 && pts.length>drawnPoints) {
+          const startIdx=drawnPoints>0 ? drawnPoints-1 : 0;
           ctx.setTransform(dpr,0,0,dpr,0,0);
           ctx.strokeStyle=cfg.settings.trailColor;
           ctx.lineWidth=cfg.settings.trailWidth;
           ctx.lineCap='round';ctx.lineJoin='round';
-          ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
-          const stride=Math.max(1,Math.ceil(pts.length/900));
-          for(let i=stride;i<pts.length;i+=stride)ctx.lineTo(pts[i].x,pts[i].y);
+          ctx.beginPath();ctx.moveTo(pts[startIdx].x,pts[startIdx].y);
+          const remaining=pts.length-startIdx;
+          const stride=Math.max(1,Math.ceil(remaining/900));
+          for(let i=startIdx+stride;i<pts.length;i+=stride)ctx.lineTo(pts[i].x,pts[i].y);
           ctx.lineTo(pts[pts.length-1].x,pts[pts.length-1].y);
           ctx.stroke();
+          drawnPoints=pts.length;
+          drawnDpr=dpr;drawnColor=cfg.settings.trailColor;drawnWidth=cfg.settings.trailWidth;
         }
       }
       if(cfg.settings.showTip && cfg.settings.livePrediction && paintPoint) updateTip(recognizer.previewKey,paintPoint.x,paintPoint.y);
@@ -139,9 +152,10 @@
     const state=key ? (resolved?'ready':'unbound') : 'drawing';
     const arrow=key?MG.keyToArrows(key):'···';
     const detail=key ? (resolved ? MG.ACTIONS[resolved]+' · 松开执行' : '未绑定 · 松开不执行') : '继续绘制手势';
-    // Only update text when recognition changes, not at every mousemove.
+    // Only update text and measure layout when recognition changes, not at every mousemove.
     const identity=arrow+'|'+detail;
-    if(lastTipKey!==identity) {
+    const contentChanged=lastTipKey!==identity;
+    if(contentChanged) {
       tip.replaceChildren();
       const title=document.createElement('div'); title.textContent=arrow;
       const desc=document.createElement('small'); desc.textContent=detail;
@@ -150,9 +164,13 @@
       lastTipKey=identity;
     }
     tip.hidden=false;
-    const rect=tip.getBoundingClientRect();
-    tip.style.left=Math.max(8,Math.min(innerWidth-rect.width-8,x+18))+'px';
-    tip.style.top=Math.max(8,Math.min(innerHeight-rect.height-8,y+18))+'px';
+    if(contentChanged || !tipSize.w) {
+      const rect=tip.getBoundingClientRect();
+      tipSize={w:rect.width||140,h:rect.height||48};
+    }
+    const left=Math.round(Math.max(8,Math.min(innerWidth-tipSize.w-8,x+18)));
+    const top=Math.round(Math.max(8,Math.min(innerHeight-tipSize.h-8,y+18)));
+    tip.style.transform=`translate3d(${left}px,${top}px,0)`;
   }
   function feedback(message,isError=false) {
     if(!cfg.settings.showFeedback || !message) return;
@@ -161,7 +179,18 @@
     toast.textContent=(isError?'⚠  ':'✓  ')+message;
     toast.hidden=false;
     toast.style.background=isError?'#714328':'#252e42';
-    toastTimer=setTimeout(()=>{if(toast)toast.hidden=true;},isError?2400:1350);
+    toastTimer=setTimeout(()=>{if(toast)toast.hidden=true;},isError?2100:1150);
+  }
+  function acquireCapture() {
+    if(activePointerId==null) return;
+    try { document.documentElement?.setPointerCapture?.(activePointerId); } catch {}
+  }
+  function releaseCapture() {
+    if(activePointerId==null) return;
+    try {
+      if(document.documentElement?.hasPointerCapture?.(activePointerId))
+        document.documentElement.releasePointerCapture(activePointerId);
+    } catch {}
   }
   function restorePageStyles() {
     if(!savedStyle) return;
@@ -171,9 +200,11 @@
     savedStyle=null;
   }
   function cancel(reason='cancel') {
-    if(tracking && !['complete','short'].includes(reason)) activity('cancelled',({escape:'已按 Esc 取消',blur:'窗口失去焦点，手势取消',settings:'设置发生变更，手势取消',trigger:'触发按键已更改，手势取消',buttons:'鼠标按键已松开，手势取消',hidden:'页面切换，手势取消',pagehide:'页面离开，手势取消',context:'右键菜单状态改变，手势取消'}[reason]||'手势已取消'));
+    if(tracking && !['complete','short'].includes(reason)) activity('cancelled',({escape:'已按 Esc 取消',blur:'窗口失去焦点，手势取消',settings:'设置发生变更，手势取消',trigger:'触发按键已更改，手势取消',buttons:'鼠标按键已松开，手势取消',hidden:'页面切换，手势取消',pagehide:'页面离开，手势取消',pointercancel:'指针捕获中断，手势取消',context:'右键菜单状态改变，手势取消'}[reason]||'手势已取消'));
     tracking=false;armed=false;recognizer=null;modeAtDown=null; paintPoint=null;
     if(raf){cancelAnimationFrame(raf);raf=0;}
+    releaseCapture();
+    if(host) host.style.pointerEvents='none';
     restorePageStyles();clearTrail();
   }
   function buttonMatch(e) {
@@ -187,7 +218,7 @@
     const expectedMask=button===2?2:1;
     return modeAtDown===cfg.settings.triggerMode &&
       (button===2?modeAtDown==='right':modeAtDown==='left'||modeAtDown==='leftShift') &&
-      (typeof e.buttons!=='number' || e.buttons===expectedMask);
+      (typeof e.buttons!=='number' || (e.buttons&3)===expectedMask);
   }
   function ignoreTarget(e) {
     if(!cfg.settings.skipInteractive)return false;
@@ -276,11 +307,17 @@
   function clearTextDrag(){textDragCandidate=null;if(dragHint)dragHint.hidden=true;}
   function showDragHint(kind,direction,action,x,y) {
     ensureLayer();
-    dragHint.textContent=MG.DIR_LABELS[direction]+'  '+MG.DRAG_ACTIONS[kind][action];
+    const label=MG.DIR_LABELS[direction]+'  '+MG.DRAG_ACTIONS[kind][action];
+    const changed=dragHintText!==label;
+    if(changed){dragHint.textContent=label;dragHintText=label;}
     dragHint.hidden=false;
-    const rect=dragHint.getBoundingClientRect();
-    dragHint.style.left=Math.max(10,Math.min(innerWidth-rect.width-10,x+18))+'px';
-    dragHint.style.top=Math.max(10,Math.min(innerHeight-rect.height-10,y+18))+'px';
+    if(changed || !dragHintSize.w){
+      const rect=dragHint.getBoundingClientRect();
+      dragHintSize={w:rect.width||180,h:rect.height||40};
+    }
+    const left=Math.round(Math.max(10,Math.min(innerWidth-dragHintSize.w-10,x+18)));
+    const top=Math.round(Math.max(10,Math.min(innerHeight-dragHintSize.h-10,y+18)));
+    dragHint.style.transform=`translate3d(${left}px,${top}px,0)`;
   }
   function onTextDragMove(e) {
     if(!textDragCandidate)return false;
@@ -339,6 +376,7 @@
   function onDown(e) {
     if(e.isTrusted===false)return;
     if(tracking && e.button!==button) {cancel('buttons');wheelConsumed=false;return;}
+    if(!tracking && e.button===2){wheelConsumed=false;wheelAccum=0;}
     if(textDragCandidate){if(e.button!==0)clearTextDrag();return;}
     if(!tracking && e.button===0 && allowed()) {
       const payload=selectedTextAtPoint(e);
@@ -387,6 +425,8 @@
     if(!armed) {
       if(Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<cfg.settings.minDistance)return;
       armed=true;ensureLayer();activity('drawing','正在绘制手势');
+      if(host) host.style.pointerEvents='auto';
+      acquireCapture();
       if(cfg.settings.triggerMode!=='right'){
         const s=document.documentElement.style;
         savedStyle={select:s.getPropertyValue('user-select'),selectPriority:s.getPropertyPriority('user-select'),
@@ -402,17 +442,32 @@
   }
   async function runGesture(key) {
     const action=MG.resolveGesture(cfg,location.hostname,key);
-    if(!action) {activity('unbound','未绑定手势 '+MG.keyToArrows(key));feedback('未绑定手势：'+MG.keyToArrows(key),true);return;}
-    if(!runtimeAlive()) {activity('error','扩展已更新，请刷新网页');return;}
+    if(!action) {activity('unbound','未绑定手势 '+MG.keyToArrows(key));return;}
+    if(!runtimeAlive()) {activity('error','扩展已更新，请刷新网页');feedback('扩展已更新，请刷新网页',true);return;}
+    let localExecuted=false;
+    if(LOCAL_PAGE_ACTIONS.has(action)) {
+      try {
+        await onPageAction(action);
+        localExecuted=true;
+        activity('success',MG.keyToArrows(key)+' → '+(MG.ACTIONS[action]||action));
+        if(!SILENT_SUCCESS_ACTIONS.has(action)) feedback(MG.ACTIONS[action]||'已执行');
+      } catch(err) {
+        const msg=err?.message||'操作失败';
+        activity('error',msg);feedback(msg,true);return;
+      }
+    }
     try {
-      const result=await chrome.runtime.sendMessage({type:'run',gesture:key});
+      const result=await chrome.runtime.sendMessage({type:'run',gesture:key,...(localExecuted?{localExecuted:true}:{})});
+      if(localExecuted)return;
       if(result?.ok) {
         activity(result.accepted?'accepted':'success',MG.keyToArrows(key)+' → '+(MG.ACTIONS[result.action]||result.action)+(result.accepted?' · 已发送':''));
-        if(!['openOptions','closeTab','closeOtherTabs','back','forward','reload','hardReload'].includes(result.action))
+        if(!SILENT_SUCCESS_ACTIONS.has(result.action))
           feedback(MG.ACTIONS[result.action]||'已执行');
       } else if(result?.confirm) {activity('confirm',result.error);feedback(result.error,true);}
+      else if(result?.boundary) {activity('boundary',result.error);}
       else {activity('error',result?.error||'操作未完成');feedback(result?.error||'操作未完成',true);}
     } catch(err) {
+      if(localExecuted)return;
       // A genuinely invalidated extension has to be refreshed. Normal navigation
       // receives an early acceptance ACK and must never fall into this branch.
       const detail=runtimeAlive()?'后台暂时无法响应，请重试':'扩展已更新，请刷新页面';
@@ -455,7 +510,7 @@
     const key=wasArmed ? recognizer.finish() : null;
     cancel(wasArmed?'complete':'short');
     if(wasArmed && key)void runGesture(key);
-    else if(wasArmed) {activity('unrecognized','没有识别到有效手势');feedback('没有识别到手势',true);}
+    else if(wasArmed) {activity('unrecognized','未完成有效手势');}
   }
   function onClick(e) {
     // Block a page click accidentally generated at the end of a left drag.
@@ -487,11 +542,16 @@
       suppressMenuUntil=0;suppressMenuPoint=null;
     }
   }
-  function findScroller() {
-    let node=document.elementFromPoint(origin.x,origin.y);
+  function canScroll(el,to) {
+    if(to==='scrollUp'||to==='scrollTop') return el.scrollTop>1;
+    if(to==='scrollDown'||to==='scrollBottom') return el.scrollTop+el.clientHeight<el.scrollHeight-1;
+    return el.scrollHeight>el.clientHeight+3;
+  }
+  function findScroller(to) {
+    let node=document.elementFromPoint?.(origin.x,origin.y);
     while(node instanceof Element && node!==document.body && node!==document.documentElement){
       const computed=getComputedStyle(node);
-      if(['auto','scroll','overlay'].includes(computed.overflowY) && node.scrollHeight>node.clientHeight+3)
+      if(['auto','scroll','overlay'].includes(computed.overflowY) && node.scrollHeight>node.clientHeight+3 && canScroll(node,to))
         return node;
       node=node.parentElement;
     }
@@ -502,7 +562,7 @@
     catch {
       const el=document.createElement('textarea');el.value=location.href;el.readOnly=true;
       el.style.cssText='position:fixed;opacity:0;pointer-events:none';
-      document.body.append(el);el.select();
+      (document.body||document.documentElement).append(el);el.select();
       const done=document.execCommand('copy');el.remove();
       if(!done)throw Error('复制失败：浏览器拒绝访问剪贴板');
     }
@@ -518,13 +578,18 @@
     if(!result)throw Error('浏览器拒绝复制，请检查剪贴板权限');
   }
   async function onPageAction(to,params={}) {
-    const scroller=findScroller();
     const behavior=reduceMotion.matches?'instant':'smooth';
+    if(['scrollUp','scrollDown','scrollTop','scrollBottom'].includes(to)) {
+      const scroller=findScroller(to);
+      const viewH=(scroller===document.scrollingElement||scroller===document.documentElement)?innerHeight:(scroller.clientHeight||innerHeight);
+      const step=Math.round(Math.max(280,viewH*0.65));
+      if(to==='scrollUp')scroller.scrollBy({top:-step,behavior});
+      else if(to==='scrollDown')scroller.scrollBy({top:step,behavior});
+      else if(to==='scrollTop')scroller.scrollTo({top:0,behavior});
+      else scroller.scrollTo({top:scroller.scrollHeight,behavior});
+      return;
+    }
     switch(to) {
-      case 'scrollUp':scroller.scrollBy({top:-240,behavior});break;
-      case 'scrollDown':scroller.scrollBy({top:240,behavior});break;
-      case 'scrollTop':scroller.scrollTo({top:0,behavior});break;
-      case 'scrollBottom':scroller.scrollTo({top:scroller.scrollHeight,behavior});break;
       case 'copyUrl':await copyUrl();break;
       case 'copyText':await copyText(params.text);break;
       case 'stopLoading':window.stop();break;
@@ -538,7 +603,7 @@
     const element=dragElement(e.target);
     if(!element||element.closest('input,textarea,select,[contenteditable],[role="textbox"],canvas,video,[draggable="true"]:not(a):not(img)'))return null;
     const img=element.closest('img[src]');
-    if(img){const src=img.currentSrc||img.src;return /^https?:\/\//i.test(src)?{kind:'image',payload:src}:null;}
+    if(img){const src=img.currentSrc||img.src;if(/^https?:\/\//i.test(src))return {kind:'image',payload:src};}
     const link=element.closest('a[href]');
     if(link){return /^https?:\/\//i.test(link.href)?{kind:'link',payload:link.href}:null;}
     const text=selectedDragText(e.target,e);
@@ -580,11 +645,7 @@
     if(e.cancelable)e.preventDefault();
     e.stopPropagation();
     if(e.dataTransfer)e.dataTransfer.dropEffect='copy';
-    ensureLayer();
-    dragHint.textContent=MG.DIR_LABELS[direction]+'  '+MG.DRAG_ACTIONS[dragCandidate.kind][action];
-    dragHint.hidden=false;
-    dragHint.style.left=Math.max(10,Math.min(innerWidth-240,e.clientX+18))+'px';
-    dragHint.style.top=Math.max(10,Math.min(innerHeight-46,e.clientY+18))+'px';
+    showDragHint(dragCandidate.kind,direction,action,e.clientX,e.clientY);
   }
   async function dispatchDrag(candidate,direction){
     if(!runtimeAlive()){activity('error','扩展已更新，请刷新网页');return;}
@@ -611,7 +672,7 @@
     // Chromium wheel events may report buttons=0 even while right mouse is held.
     // Our trusted mousedown/mouseup state is the authority instead.
     if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
-    if(!wheelConsumed){wheelConsumed=true;cancel('complete');}
+    if(!wheelConsumed){wheelConsumed=true;cancel('complete');acquireCapture();}
     // Normalize pixel, line and page units, and accumulate high-resolution trackpad ticks.
     const factor=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
     wheelAccum+=e.deltaY*factor;
@@ -622,7 +683,7 @@
     activity('wheel','右键滚轮：切换'+(direction==='left'?'左侧':'右侧')+'标签');
     if(runtimeAlive())void chrome.runtime.sendMessage({type:'wheelTab',direction}).then(res=>{
       if(res?.ok&&!res.ignored)return;
-      if(res&&!res.ok) {activity('error',res.error||'无法切换标签');feedback(res.error||'无法切换标签',true);}
+      if(res&&!res.ok&&!res.boundary) {activity('error',res.error||'无法切换标签');feedback(res.error||'无法切换标签',true);}
     }).catch(()=>{});
   }
   chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
@@ -636,6 +697,8 @@
       return true;
     }
   });
+  addEventListener('pointerdown',e=>{if(e.isTrusted!==false)activePointerId=e.pointerId;},true);
+  addEventListener('pointercancel',e=>{if(activePointerId===e.pointerId){activePointerId=null;if(tracking)cancel('pointercancel');if(textDragCandidate)clearTextDrag();}},true);
   addEventListener('mousedown',onDown,true);
   addEventListener('mousemove',onMove,true);
   addEventListener('mouseup',onUp,true);

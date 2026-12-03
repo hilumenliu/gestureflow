@@ -82,7 +82,10 @@
     }
     return result;
   };
-  MG.profileForHost = (config,hostname) => Object.keys(config.siteProfiles||{}).filter(d=>hostname===d || hostname.endsWith('.'+d)).sort((a,b)=>b.length-a.length)[0]||null;
+  MG.profileForHost = (config,hostname) => {
+    const host = String(hostname || '').toLowerCase();
+    return Object.keys(config.siteProfiles||{}).filter(d=>host===d || host.endsWith('.'+d)).sort((a,b)=>b.length-a.length)[0]||null;
+  };
   MG.normalizeDomain = (value) => {
     let input = String(value || '').trim().toLowerCase();
     if (!input) return null;

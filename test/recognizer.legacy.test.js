@@ -265,5 +265,30 @@ for (const min of [30, 60, 90]) {
   check('circle at minSegment=' + min + 'px', r.finish(), 'CCW');
 }
 
+console.log('\n--- responsive corner and clean segment boundaries ---');
+{
+  const r = new MG.Recognizer({ minSegment: 40 });
+  r.reset(500, 400);
+  let x = 500, y = 400;
+  for (let i = 0; i < 10; i++) { y += 6; r.move(x, y); }
+  for (let i = 0; i < 9; i++) { x += 6; r.move(x, y); } // 54px after corner -> live preview should already see D>R
+  check('corner preview ready within ~54px', r.previewKey, 'D>R');
+  check('corner finishes as D>R', r.finish(), 'D>R');
+}
+{
+  // +21 deg drift followed by -21 deg finish (>40 deg turn within same 'R' sector) must not yield R>R.
+  const r = new MG.Recognizer({ minSegment: 40 });
+  r.reset(500, 400);
+  r.move(560, 380);
+  r.move(600, 365);
+  r.move(660, 388);
+  check('no duplicate adjacent R>R', r.finish(), 'R');
+}
+{
+  // More than 4 segments are capped at 4.
+  const got = draw([['U', 80], ['R', 80], ['D', 80], ['R', 80], ['U', 80]]);
+  check('max 4 segments enforced', (got || '').split('>').length, 4);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -51,6 +51,7 @@ async function performDragAction(action,kind,payload,tab,searchEngine){
 // Navigating/closing the sender can destroy its message port before Chrome
 // resolves the tab operation. Acknowledge the validated request *before* navigation.
 const NAVIGATING_ACTIONS = new Set(['back','forward','reload','hardReload','closeTab','closeOtherTabs']);
+const LOCAL_PAGE_ACTIONS = new Set(['scrollUp','scrollDown','scrollTop','scrollBottom','copyUrl','stopLoading']);
 
 async function page(tab, to, extra = {}) {
   // A missing content script is an error, not a false "success".
@@ -66,7 +67,7 @@ async function switchTab(tab, dir, move) {
   const pool = tabs.filter(t => t.pinned === tab.pinned);
   const pos = pool.findIndex(t=>t.id===tab.id);
   const target = pool[pos + dir];
-  if (!target) throw Error('已经到达标签边界');
+  if (!target) { const err = Error('已经到达标签边界'); err.boundary = true; throw err; }
   if (move) await chrome.tabs.move(tab.id,{index:target.index});
   else await chrome.tabs.update(target.id,{active:true});
 }
@@ -114,8 +115,8 @@ async function perform(action,tab) {
 
 function respond(sendResponse,promise) {
   promise.then(data=>sendResponse(data)).catch(err=>{
-    console.warn('[GestureFlow] worker',err);
-    sendResponse({ok:false,error:err?.message||'操作失败'});
+    if(!err?.boundary) console.warn('[GestureFlow] worker',err);
+    sendResponse({ok:false,error:err?.message||'操作失败',...(err?.boundary?{boundary:true}:{})});
   });
   return true;
 }
@@ -139,7 +140,8 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
       const active=(await chrome.tabs.query({windowId:sender.tab.windowId,active:true}))[0];
       if(!active)return {ok:false,error:'当前窗口没有活动标签'};
       const direction=(msg.direction==='left'?-1:1)*(config.wheelTabs.reverse?-1:1);
-      await switchTab(active,direction,false);
+      try { await switchTab(active,direction,false); }
+      catch(err) { if(err?.boundary) return {ok:true,ignored:true,boundary:true}; throw err; }
       await MG.recordUsage({kind:'wheel',key:direction<0?'left':'right'});
       return {ok:true,action:direction<0?'switchLeftTab':'switchRightTab'};
     })());
@@ -171,11 +173,15 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     return respond(sendResponse,(async()=>{
       const tab=sender.tab;
       const config=await MG.loadConfig();
-      const action=MG.resolveGesture(config,new URL(tab.url).hostname,msg.gesture);
       if (!permittedTab(config,tab)) {
         return {ok:false,error:'当前页面已停用手势'};
       }
+      const action=MG.resolveGesture(config,new URL(tab.url).hostname,msg.gesture);
       if (!MG.isValidAction(action)) return {ok:false,error:'该手势尚未绑定'};
+      if (msg.localExecuted===true && LOCAL_PAGE_ACTIONS.has(action)) {
+        await MG.recordUsage({kind:'gesture',key:msg.gesture});
+        return {ok:true,action};
+      }
       if (action==='closeOtherTabs' && config.settings.confirmDestructive) {
         const now=Date.now();
         const key=tab.id+':'+action;
@@ -191,11 +197,11 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
         // 'accepted' means authorized/queued, NOT guaranteed completed.
         setTimeout(() => {
           void perform(action,tab).then(()=>MG.recordUsage({kind:'gesture',key:msg.gesture})).catch(err => {
-            console.warn('[GestureFlow] queued navigation failed:',action,err);
+            if(!err?.boundary) console.warn('[GestureFlow] queued navigation failed:',action,err);
             // Best effort, if original document still exists.
             void chrome.tabs.sendMessage(tab.id,{type:'gestureActionError',action,error:err?.message||'操作失败'}).catch(()=>{});
           });
-        },80);
+        },15);
         return {ok:true,action,accepted:true};
       }
       await perform(action,tab);

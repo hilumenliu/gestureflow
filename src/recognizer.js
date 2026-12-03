@@ -81,17 +81,12 @@
     return sum;
   }
 
-  function pathLength(points) {
-    let len = 0;
-    for (let i = 1; i < points.length; i++) {
-      len += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    }
-    return len;
-  }
+  const MAX_SEGMENTS = 4;
 
   class Recognizer {
     #points = [];
     #segments = [];
+    #pathLen = 0;
     #anchor = null;        // reference point the current direction is measured from
     #lastCommitted = null;
     #angle = null;         // smoothed angle of the segment in progress
@@ -106,6 +101,7 @@
     reset(x, y) {
       this.#points = [];
       this.#segments = [];
+      this.#pathLen = 0;
       this.#lastCommitted = null;
       this.#origin = x == null ? null : { x, y };
       this.#anchor = x == null ? null : { x, y };
@@ -116,7 +112,7 @@
 
     get points() { return this.#points; }
     get segments() { return this.#segments; }
-    get distance() { return pathLength(this.#points); }
+    get distance() { return this.#pathLen; }
 
     // Best guess so far, for the live hint under the cursor.
     get liveKey() {
@@ -128,8 +124,8 @@
 
     #commit(dir, x, y) {
       const last = this.#segments[this.#segments.length - 1];
-      if (last !== dir) this.#segments.push(dir);
-      this.#lastCommitted = dir;
+      if (last !== dir && this.#segments.length < MAX_SEGMENTS) this.#segments.push(dir);
+      this.#lastCommitted = this.#segments[this.#segments.length - 1] || dir;
       this.#anchor = { x, y };
       return this.#segments.join('>');
     }
@@ -141,8 +137,9 @@
     move(x, y) {
       const pts = this.#points;
       const prev = pts[pts.length - 1];
+      const stepDist = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
 
-      if (prev && Math.hypot(x - prev.x, y - prev.y) < JITTER_PX) {
+      if (prev && stepDist < JITTER_PX) {
         return null;
       }
 
@@ -151,61 +148,75 @@
         this.#anchor = { x, y };
       }
       pts.push({ x, y });
+      this.#pathLen += stepDist;
 
       // Direction is measured from the anchor, which only advances once the
       // committed direction has been sustained. This is what keeps a shaky
       // hand from producing a zig-zag of bogus corners.
       const dx = x - this.#anchor.x;
       const dy = y - this.#anchor.y;
-      if (Math.hypot(dx, dy) < this.#minSegment) return null;
+      const anchorDist = Math.hypot(dx, dy);
 
-      const cont = Math.atan2(-dy, dx);
-
-      // First segment: take whatever the trail settles on.
+      // First segment: wait for full minSegment so tiny twitches never arm a direction.
       if (this.#angle === null) {
-        this.#angle = cont;
+        if (anchorDist < this.#minSegment) return null;
+        this.#angle = Math.atan2(-dy, dx);
         return this.#commit(toDirection(dx, dy), x, y);
       }
 
-      // A candidate turn exists. It is only real if the new direction is
-      // still holding once it has travelled minSegment from where the turn
-      // began; otherwise it was a wobble and we go back to smoothing.
+      // A candidate turn exists. Measure progress from where the turn actually
+      // began (#dev) so leftover motion before the bend does not bias the new leg.
       if (this.#dev !== null) {
-        if (angleDiff(cont, this.#dev.angle) < CORNER_RAD) {
-          if (Math.hypot(x - this.#dev.x, y - this.#dev.y) >= this.#minSegment) {
-            this.#angle = cont;
+        const ddx = x - this.#dev.x;
+        const ddy = y - this.#dev.y;
+        const devDist = Math.hypot(ddx, ddy);
+        const turnDir = devDist >= JITTER_PX ? Math.atan2(-ddy, ddx) : this.#dev.angle;
+
+        if (angleDiff(turnDir, this.#dev.angle) < CORNER_RAD) {
+          if (devDist >= this.#minSegment) {
+            this.#angle = turnDir;
             this.#dev = null;
-            return this.#commit(toDirection(dx, dy), x, y);
+            return this.#commit(toDirection(ddx, ddy), x, y);
           }
           return null;
         }
 
+        const cont = Math.atan2(-dy, dx);
         if (angleDiff(cont, this.#angle) < CORNER_RAD) {
           // Went back the way it came; abandon the turn.
           this.#dev = null;
-          this.#angle = blendAngle(this.#angle, cont, ANGLE_SMOOTHING);
-          this.#anchor = { x, y };
+          if (anchorDist >= this.#minSegment) {
+            this.#angle = blendAngle(this.#angle, cont, ANGLE_SMOOTHING);
+            this.#anchor = { x, y };
+          }
           return null;
         }
 
         // Different direction again: re-anchor the candidate from here.
-        this.#dev = { angle: cont, x: prev.x, y: prev.y };
+        this.#dev = { angle: turnDir, x: prev.x, y: prev.y };
         return null;
       }
 
+      // Start watching for a corner earlier than a full minSegment so multi-segment
+      // gestures do not require ~2x minSegment travel before reacting.
+      const turnDetect = Math.max(14, Math.round(this.#minSegment * 0.42));
+      if (anchorDist < turnDetect) return null;
+
+      const cont = Math.atan2(-dy, dx);
+
       if (angleDiff(cont, this.#angle) < CORNER_RAD) {
-        // Same direction, just not perfectly straight. Keep tracking it with
-        // light smoothing, so a slow drift cannot gradually accumulate into a
-        // false corner. This is what stops a slightly-curved swipe from being
-        // read as two segments.
-        this.#angle = blendAngle(this.#angle, cont, ANGLE_SMOOTHING);
-        this.#anchor = { x, y };
+        // Same direction, just not perfectly straight. Advance anchor only after
+        // a full minSegment so small tremors cannot erode the heading.
+        if (anchorDist >= this.#minSegment) {
+          this.#angle = blendAngle(this.#angle, cont, ANGLE_SMOOTHING);
+          this.#anchor = { x, y };
+        }
         return null;
       }
 
       // A turn may be starting. Measure it from the previous point, not from
       // the old anchor, so the candidate starts where the bend actually is.
-      this.#dev = { angle: cont, x: prev.x, y: prev.y };
+      this.#dev = { angle: Math.atan2(-(y - prev.y), x - prev.x), x: prev.x, y: prev.y };
       return null;
     }
 
@@ -224,16 +235,25 @@
       if (this.#lastCommitted == null) return null;
 
       const last = this.#points[this.#points.length - 1];
-      const dx = last.x - this.#anchor.x;
-      const dy = last.y - this.#anchor.y;
+      let dx = last.x - this.#anchor.x;
+      let dy = last.y - this.#anchor.y;
+      if (this.#dev !== null) {
+        const ddx = last.x - this.#dev.x;
+        const ddy = last.y - this.#dev.y;
+        if (Math.hypot(ddx, ddy) >= Math.hypot(dx, dy)) {
+          dx = ddx;
+          dy = ddy;
+        }
+      }
       // Deliberately strict: a turn only counts here if it is as long and as
       // sharp as one committed during move(). Releasing the mouse with the
       // hand drifting is the single biggest source of phantom second
       // segments, and a missed gesture is far less annoying than a wrong one.
-      if (Math.hypot(dx, dy) >= this.#minSegment) {
+      if (Math.hypot(dx, dy) >= this.#minSegment && this.#segments.length < MAX_SEGMENTS) {
         const cont = Math.atan2(-dy, dx);
-        if (angleDiff(cont, this.#angle) >= CORNER_RAD) {
-          this.#segments.push(toDirection(dx, dy));
+        const dir = toDirection(dx, dy);
+        if (angleDiff(cont, this.#angle) >= CORNER_RAD && dir !== this.#segments[this.#segments.length - 1]) {
+          this.#segments.push(dir);
         }
       }
 

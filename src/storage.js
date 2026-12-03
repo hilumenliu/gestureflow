@@ -3,7 +3,8 @@
   const MG = globalThis.MG = globalThis.MG || {};
   const own = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
   const isObject = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
-  const num = (v,min,max,fall) => Number.isFinite(Number(v)) ? Math.min(max,Math.max(min,Number(v))) : fall;
+  const num = (v,min,max,fall) => (typeof v==='number' || (typeof v==='string' && v.trim()!=='')) && Number.isFinite(Number(v)) ? Math.min(max,Math.max(min,Number(v))) : fall;
+  const checkNum = (strict,key,value) => { if (strict && (typeof value!=='number' || !Number.isFinite(value))) throw Error('设置值无效：' + key); };
   let lastStamp = 0;
 
   function normalize(raw, strict = false) {
@@ -20,9 +21,9 @@
       } else if (key === 'triggerMode' && ['left','leftShift','right'].includes(value)) settings[key] = value;
       else if (key === 'theme' && ['auto','light','dark'].includes(value)) settings[key] = value;
       else if (key === 'trailColor' && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) settings[key] = value;
-      else if (key === 'trailWidth') settings[key] = num(value,1,10,4);
-      else if (key === 'minSegment') settings[key] = num(value,15,120,50);
-      else if (key === 'minDistance') settings[key] = num(value,5,40,12);
+      else if (key === 'trailWidth') { checkNum(strict,key,value); settings[key] = num(value,1,10,MG.DEFAULT_SETTINGS.trailWidth); }
+      else if (key === 'minSegment') { checkNum(strict,key,value); settings[key] = num(value,15,120,MG.DEFAULT_SETTINGS.minSegment); }
+      else if (key === 'minDistance') { checkNum(strict,key,value); settings[key] = num(value,5,40,MG.DEFAULT_SETTINGS.minDistance); }
       else if (strict) throw Error('设置值无效：' + key);
     }
     if (strict && Object.keys(source.gestures).length > 100) throw Error('手势条目过多');
@@ -64,6 +65,7 @@
       mappings
     };
     if(strict && own(rawDrag,'enabled')&&typeof rawDrag.enabled!=='boolean')throw Error('超级拖拽开关类型错误');
+    if(strict && own(rawDrag,'threshold')) checkNum(true,'superDrag.threshold',rawDrag.threshold);
     if(strict && own(rawDrag,'searchEngine')&&!Object.hasOwn(MG.SEARCH_ENGINES,rawDrag.searchEngine))throw Error('搜索引擎无效');
     const rawWheel=isObject(source.wheelTabs)?source.wheelTabs:{};
     if(strict && own(source,'wheelTabs')&&!isObject(source.wheelTabs))throw Error('滚轮手势设置格式错误');

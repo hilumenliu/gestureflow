@@ -160,3 +160,22 @@ test('V2.4 worker authorizes site override instead of global mapping',async()=>{
   assert.equal(forbidden.ok,false);
   assert.equal(log.some(entry=>entry[0]==='goBack'||entry[0]==='create'),false);
 });
+test('invalid tab url does not throw uncaught URL error and wheel boundary stays quiet',async()=>{
+  await enableEfficiency();flush();
+  const badTab=await call({type:'run',gesture:'L'},{id:'ext-test',frameId:0,tab:{id:99,windowId:1,index:0},url:''});
+  assert.equal(badTab.ok,false);
+  const edge=await call({type:'wheelTab',direction:'left'},{id:'ext-test',frameId:0,tab:tabs[0],url:'https://a.example/'});
+  // Active tab in window 1 is index 1 (tabs[1]), move left hits index 0 (tabs[0]); move right twice hits boundary.
+  assert.equal(edge.ok,true);
+  await new Promise(r=>setTimeout(r,130));
+  const atRightEdge=await call({type:'wheelTab',direction:'right'},{id:'ext-test',frameId:0,tab:{id:12,windowId:1,index:1,active:true,url:'https://b.example/',pinned:false},url:'https://b.example/'});
+  assert.equal(atRightEdge.ok,true);
+  assert.equal(atRightEdge.boundary,true);
+});
+test('localExecuted page action authorizes without duplicate page roundtrip',async()=>{
+  flush();const cfg=await sandbox.MG.loadConfig();cfg.settings.enabled=true;cfg.excludedSites=[];cfg.gestures.D='scrollDown';
+  await sandbox.MG.saveConfig(cfg);
+  const res=await call({type:'run',gesture:'D',localExecuted:true});
+  assert.equal(res.ok,true);assert.equal(res.action,'scrollDown');
+  assert.equal(log.some(entry=>entry[0]==='sendMessage'),false);
+});

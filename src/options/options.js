@@ -160,13 +160,13 @@
       name.append(strong,code);title.append(mark,name);
       const select=document.createElement('select');select.className='row-select';select.setAttribute('aria-label','调整 '+MG.keyToArrows(key)+' 的动作');
       buildActionOptions(select,action);
-      select.addEventListener('change',()=>{cfg.gestures[key]=select.value;void persist();updateSummary();showSnack('已更新 '+MG.keyToArrows(key)+' 的执行动作');});
+      select.addEventListener('change',()=>{cfg.gestures[key]=select.value;void persist();updateSummary();updateTrainingTargets();renderProfiles();showSnack('已更新 '+MG.keyToArrows(key)+' 的执行动作');});
       const controls=document.createElement('div');controls.className='row-actions';
       const redo=document.createElement('button');redo.className='row-edit';redo.type='button';redo.textContent='重画';redo.title='重画并替换手势';redo.setAttribute('aria-label','重画 '+MG.keyToArrows(key));
       redo.addEventListener('click',()=>openRecorder(key));
       const del=document.createElement('button');del.className='row-del';del.type='button';del.textContent='×';del.title='删除手势';del.setAttribute('aria-label','删除手势 '+MG.keyToArrows(key));
       del.addEventListener('click',()=>{
-        const prev=cfg.gestures[key];delete cfg.gestures[key];void persist();renderRows();updateSummary();
+        const prev=cfg.gestures[key];delete cfg.gestures[key];void persist();renderRows();updateSummary();updateTrainingTargets();renderProfiles();
         showSnack('已删除 '+MG.keyToArrows(key),{key,action:prev});
       });
       controls.append(redo,del);row.append(title,select,controls);target.append(row);
@@ -466,6 +466,7 @@
   }
   function confirmAction(message) {
     $('#confirmText').textContent=message;
+    $('#confirmDialog').returnValue='cancel';
     return new Promise(resolve=>{confirmResolve=resolve;$('#confirmDialog').showModal();});
   }
 
@@ -495,7 +496,7 @@
     if(duplicate && !(await confirmAction('这个方向已经绑定「'+MG.ACTIONS[cfg.gestures[pendingKey]]+'」，确定替换吗？')))return;
     if(editingKey && editingKey!==pendingKey)delete cfg.gestures[editingKey];
     cfg.gestures[pendingKey]=$('#recordAction').value;
-    void persist();renderRows();updateSummary();updateTrainingTargets();
+    void persist();renderRows();updateSummary();updateTrainingTargets();renderProfiles();
     $('#recDialog').close();showSnack('手势 '+MG.keyToArrows(pendingKey)+' 已保存');
   });
   $('#triggerMode').addEventListener('change',e=>{cfg.settings.triggerMode=e.target.value;updateTriggerHelp();updateSummary();updatePadHints();renderEfficiency();void persist();});
@@ -598,7 +599,7 @@
   $('#snackClose').addEventListener('click',()=>{$('#snackbar').hidden=true;deleted=null;clearTimeout(snackTimer);});
   $('#snackUndo').addEventListener('click',()=>{
     if(!deleted)return;
-    cfg.gestures[deleted.key]=deleted.action;void persist();renderRows();updateSummary();
+    cfg.gestures[deleted.key]=deleted.action;void persist();renderRows();updateSummary();updateTrainingTargets();renderProfiles();
     $('#snackbar').hidden=true;deleted=null;clearTimeout(snackTimer);
   });
   $('#runDiagnostics').addEventListener('click',async()=>{

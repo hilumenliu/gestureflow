@@ -59,8 +59,8 @@
       }
       try {
         let reply=await chrome.tabs.sendMessage(tab.id,{type:'ping'});
-        for(let i=0;reply?.ok && reply.ready===false && i<4;i++){
-          await new Promise(resolve=>setTimeout(resolve,100));
+        for(let i=0;reply?.ok && (reply.ready===false || reply.triggerMode!==cfg.settings.triggerMode || reply.globallyEnabled!==cfg.settings.enabled) && i<4;i++){
+          await new Promise(resolve=>setTimeout(resolve,75));
           reply=await chrome.tabs.sendMessage(tab.id,{type:'ping'});
         }
         if(reply?.ok && reply.version!==MG.VERSION) {
